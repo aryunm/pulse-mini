@@ -41,22 +41,15 @@ void LaunchReadyUpdate(AppState& state) {
 // background. Screenshot runs and test instances keep their packs unless
 // PULSE_TEST_PACK_AUTO_UPDATE is set.
 void TickPackUpdates(AppState& state, unsigned long long now) {
-    if (now < state.core.next_pack_update_check || state.shot.active || !app::UpdateChecker::Enabled() ||
-        !state.appPrefs.auto_check_updates || state.update_installer.Progress().active()) return;
-    if (state.isolatedTest && !GetEnvironmentVariableW(L"PULSE_TEST_PACK_AUTO_UPDATE", nullptr, 0)) return;
-    state.core.next_pack_update_check = now + kCheckInterval;
-    state.settings.AutoUpdatePacks(state.hwnd);
+    // pulse-mini: pack updates are disabled so upstream packs cannot replace the fork's own components.
+    (void)state;
+    (void)now;
 }
 }
 
 void CheckForUpdates(AppState& state) {
-    if (state.update_installer.Progress().active()) return;
-    if (state.update_checker.CheckAsync(ServiceWindow(state), WM_UPDATE_RESULT)) {
-        state.update_result_ready = false;
-        state.update_install_error = ERROR_SUCCESS;
-        state.next_update_check = GetTickCount64() + kCheckInterval;
-        InvalidateRect(state.hwnd, nullptr, FALSE);
-    }
+    // pulse-mini: automatic and manual update checks are disabled.
+    (void)state;
 }
 
 LRESULT CloseForUpdate(AppState& state) {
@@ -124,11 +117,6 @@ void NoteRunningVersion(AppState& state) {
     auto& prefs = state.appPrefs;
     if (!prefs.persist || state.shot.active || state.menushot) return;
     if (prefs.last_seen_version == PULSE_VERSION_STRING) return;
-    // A fresh install has no app.json yet; only upgrades get the toast.
-    if (prefs.had_file) {
-        state.whatsNewVersion = PULSE_VERSION_STRING;
-        state.whatsNewAt = GetTickCount64() + 2500;
-    }
     prefs.last_seen_version = PULSE_VERSION_STRING;
     prefs.Save();
 }
@@ -146,16 +134,8 @@ void ShowReleaseNotes(AppState& state) {
 }
 
 void InstallUpdate(AppState& state) {
-    if (state.update_installer.installing()) return;
-    if (state.update_installer.Progress().active()) {
-        state.update_installer.Stop();
-        state.update_install_error = ERROR_CANCELLED;
-    } else if (state.update_result_ready && state.update_result.update_available) {
-        state.update_install_error = ERROR_SUCCESS;
-        if (!state.update_installer.Start(state.update_result, ServiceWindow(state), WM_UPDATE_DOWNLOADED))
-            state.update_install_error = ERROR_GEN_FAILURE;
-    }
-    InvalidateRect(state.hwnd, nullptr, FALSE);
+    // pulse-mini: installing upstream releases is disabled.
+    (void)state;
 }
 
 void CompleteUpdateCheck(AppState& state) {

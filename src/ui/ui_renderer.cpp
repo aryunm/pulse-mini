@@ -3916,11 +3916,7 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
         }
     } title_glass_restore{this, &in_theme, saved_glass_veil, glass_mode && !IsHighContrast()};
 
-    const float brand_width = TitleBrandWidth(vm, right);
-    // Product mark: the packaged app icon; the monogram is the fallback.
-    float x = (brand_width <= 54.0f*scale_ ? 2.0f : 12.0f) * scale_ + (panel_cards_through_ ? gap_ : 0.0f);
-    const float mark = 24.0f * scale_;
-    const float markY = (h - mark) * 0.5f;
+    (void)TitleBrandWidth(vm, right);
     const D2D1_RECT_F toggleRc = SidebarToggleRect(right);
     const bool hasToggle = toggleRc.right > toggleRc.left;
     if (hasToggle) {
@@ -3948,35 +3944,7 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
                                 brTextSecondary_.get());
         }
     }
-    if (hasToggle && TitleUsesRailToggle(*this, user_sidebar_collapsed_, right)) {
-        // Rail: the toggle stands in for the brand mark.
-    } else if (ID2D1Bitmap* logo = LogoBitmap()) {
-        // 1:1 on whole pixels so the pixel-fitted frame stays sharp.
-        const D2D1_SIZE_U ls = logo->GetPixelSize();
-        const float lx = std::round(x + (mark - static_cast<float>(ls.width)) * 0.5f);
-        const float ly = std::round(markY + (mark - static_cast<float>(ls.height)) * 0.5f);
-        dc->DrawBitmap(logo, D2D1::RectF(lx, ly, lx + static_cast<float>(ls.width), ly + static_cast<float>(ls.height)),
-                       1.0f, D2D1_INTERPOLATION_MODE_LINEAR, nullptr, nullptr);
-    } else {
-        MakeBrush(dc, theme.accent, brAccent_);
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x + mark * 0.5f, markY + mark * 0.5f),
-                                      mark * 0.5f, mark * 0.5f), brAccent_.get());
-        ComPtr<IDWriteTextFormat> markFmt;
-        typography::CreateTextFormat(compositor_->DwriteFactory(),
-            {typography::FontRole::Display, 11.0f * scale_, DWRITE_FONT_WEIGHT_SEMI_BOLD},
-            &markFmt);
-        if (markFmt.get()) {
-            markFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            markFmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            MakeBrush(dc, theme.accent_text, brAccentText_);
-            DrawTextRect(dc, markFmt.get(), brAccentText_.get(), L"P", x, markY, mark, mark);
-        }
-    }
     PULSE_SCENE_MARK("scene_title_logo");
-    x += mark + 8.0f * scale_;
-    const float brandRight = (std::min)(brand_width - 12.0f * scale_, toggleRc.left - 4.0f * scale_);
-    const float nameWidth = MeasureLayoutText(compositor_, compositor_->DwriteFactory(),
-        compositor_->HeaderFormat(), L"Pulse");
     PULSE_SCENE_MARK("scene_title_measure");
     const WindowIdentityGeometry identity = WindowIdentityLayout(vm, right);
     if (identity.hit.right > identity.hit.left && !identity.compact) {
@@ -3992,10 +3960,6 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
         MakeBrush(dc, theme.text, brText_);
         DrawTextEndEllipsis(compositor_, compositor_->HeaderFormat(), brText_.get(),
                             vm.window_identity_name, text_x, 0.0f, identity.hit.right - 6.0f * scale_ - text_x, h);
-    } else if (title_brand_name_ && x + nameWidth <= brandRight) {
-        MakeBrush(dc, theme.text, brText_);
-        DrawTextRect(dc, compositor_->HeaderFormat(), brText_.get(), L"Pulse",
-            x, 0.0f, nameWidth + 1.0f * scale_, h);
     }
 
     PULSE_SCENE_MARK("scene_title_brand");
@@ -4735,10 +4699,10 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
         painter_.DrawText(std::to_wstring(tab_first_row_ + 1) + L"/" + std::to_wstring(strip.total_rows - strip.rows + 1),
             pager.label, compositor_->SmallFormat(), theme.text_secondary, fluent::HorizontalAlignment::Center);
     }
-    x = strip.new_x;
+    const float newX = strip.new_x;
     // New tab button follows the final rest slot (not the sliding tabs); a
     // scrolling strip pins it to the right edge.
-    D2D1_RECT_F newRc = D2D1::RectF(x, strip.new_y, x + 32 * scale_, strip.new_y + tabH);
+    D2D1_RECT_F newRc = D2D1::RectF(newX, strip.new_y, newX + 32 * scale_, strip.new_y + tabH);
     DrawButton(newRc, theme, IsHovered(vm, HitTestResult::TabNew) ? theme.fill_hover : kTransparent,
         kIconAdd, L"+", theme.text_secondary, true, true);
 

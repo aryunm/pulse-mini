@@ -4,17 +4,17 @@
 
 namespace pulse {
 std::wstring TaskbarWindowTitle(const app::Tab* tab) {
-    if (!tab) return L"Pulse";
+    if (!tab) return L"pulse-mini";
     const auto name = tab->virtual_title.empty()
         ? app::TabTitle(tab->current_path) : tab->virtual_title;
-    return name.empty() ? L"Pulse" : name + L" — Pulse";
+    return name.empty() ? L"pulse-mini" : name + L" — pulse-mini";
 }
 
 bool SyncTaskbarWindowTitle(AppState& s) {
     if (!s.hwnd) return false;
     // M7c: with two or more windows each is called by its name, so Alt+Tab
     // and the taskbar tell them apart.
-    const auto title = WindowIdentityShown(s) ? WindowDisplayName(s) + L" \u2014 Pulse" : TaskbarWindowTitle(ActiveTab(s));
+    const auto title = WindowIdentityShown(s) ? WindowDisplayName(s) + L" \u2014 pulse-mini" : TaskbarWindowTitle(ActiveTab(s));
     const int length = GetWindowTextLengthW(s.hwnd);
     if (length == static_cast<int>(title.size())) {
         std::wstring current(static_cast<size_t>(length) + 1, L'\0');

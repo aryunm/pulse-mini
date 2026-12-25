@@ -1,5 +1,7 @@
 # Pulse
 
+> **pulse-mini** 是 [jimmgreen/pulse](https://github.com/jimmgreen/pulse) 的修改版，保留上游代码历史、许可证与开发者署名。本分支仅调整界面：移除标题栏产品标识、更新入口与作者展示区域。
+
 <img src="assets/pulse-logo.png" alt="Pulse" width="80">
 
 **不只是打开文件夹，而是把文件、素材和日常工作整理到一起。**

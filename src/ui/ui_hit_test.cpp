@@ -941,26 +941,10 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                     r.region=HitTestResult::SettingsToggle;r.index=100+static_cast<int>(i);return r;
                 }
             } else if (vm.settings_page == 3) {
-                for (int i = 0; i < 3; ++i) {
-                    if (ContainsPt(i < 2 ? lay.about_action[i] : lay.release_all, x, y)) {
-                        r.region = HitTestResult::SettingsAboutAction;
-                        r.index = i;
-                        return r;
-                    }
-                }
-                for (int i = 0; i < 2; ++i) {
-                    if (ContainsPt(lay.apps_row[i], x, y)) {
-                        r.region = HitTestResult::SettingsAboutAction;
-                        r.index = 3 + i;
-                        return r;
-                    }
-                }
-                for (size_t i = 0; i < lay.release_rows.size(); ++i) {
-                    if (ContainsPt(lay.release_rows[i], x, y)) {
-                        r.region = HitTestResult::SettingsReleaseNote;
-                        r.index = static_cast<int>(i);
-                        return r;
-                    }
+                if (ContainsPt(lay.about_action[0], x, y)) {
+                    r.region = HitTestResult::SettingsAboutAction;
+                    r.index = 0;
+                    return r;
                 }
                 if (ContainsPt(lay.diagnostics_perf, x, y)) {
                     r.region = HitTestResult::SettingsToggle;
@@ -986,20 +970,6 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                         r.index = 3 + i;
                         return r;
                     }
-                }
-                for (int i = 0; i < 2; ++i) {
-                    const bool enabled = i == 0
-                        ? vm.settings_update_enabled && !vm.settings_update_checking &&
-                            !vm.settings_update_downloading && !vm.settings_update_installing
-                        : vm.settings_update_available && !vm.settings_update_installing;
-                    if (enabled && ContainsPt(lay.update_action[i], x, y)) {
-                        r.region = HitTestResult::SettingsUpdateAction;
-                        r.index = i;
-                        return r;
-                    }
-                }
-                if (ContainsPt(lay.update_auto_row, x, y)) {
-                    r.region = HitTestResult::SettingsToggle; r.index = 31; return r;
                 }
             } else if (vm.settings_page == kSettingsPageNativeExtensions && lay.native_head.on && y >= lay.content.top &&
                        (ContainsPt(lay.native_head.enable, x, y) || ContainsPt(lay.native_head.enable_label, x, y) ||
