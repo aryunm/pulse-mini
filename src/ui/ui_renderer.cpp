@@ -1012,7 +1012,7 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
         out.address_text = out.address;
         if (!embedded_ && !TabStripShown()) {
             const float t = (title_bar_height_ - 32.0f * scale_) * 0.5f;
-            const float bx = std::max(title_brand_width_, 78.0f * scale_);
+            const float bx = title_brand_width_;
             out.tab_list = {bx, t, bx + kTabSwitcherDip * scale_, t + 32.0f * scale_};
         }
         return out;
@@ -1041,7 +1041,7 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
         command_to_bottom(out, title_bar_height_);
         if (!embedded_ && !TabStripShown()) {
             const float top = (title_bar_height_ - 32.0f * scale_) * 0.5f;
-            const float x = std::max(title_brand_width_, 78.0f * scale_);
+            const float x = title_brand_width_;
             out.tab_list = {x, top, x + kTabSwitcherDip * scale_, top + 32.0f * scale_};
         }
         if (EmbeddedPickerLayout()) {
@@ -1085,7 +1085,7 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
     const float row_top = (title_bar_height_ - 36.0f * scale_) * 0.5f - 4.0f * scale_;
     // After the brand: aligned with the sidebar (vertical tabs) or right after
     // the compact mark + name + toggle (地址栏并入标题栏).
-    const float row_left = BrandAligned() ? TitleSidebarWidth(w) : std::max(title_brand_width_, 78.0f * scale_);
+    const float row_left = BrandAligned() ? TitleSidebarWidth(w) : title_brand_width_;
     const ToolbarLayout row = MakeToolbarLayout(chrome.windows_left - 4.0f * scale_, scale_, row_top,
                                                 margin_, create_width, row_left, 0.0f, search_hidden_ ? -1.0f : search_min_dip_,
                                                 0, 0, 0, 0, 0, {}, navigation_can_forward_, search_pref_dip_);
@@ -1144,53 +1144,17 @@ static bool TitleUsesRailToggle(const MainRenderer& renderer, bool user_collapse
 }
 
 float MainRenderer::TitleBrandWidth(const WindowViewModel& vm, float w) const {
+    (void)vm;
     const float aligned = TitleSidebarWidth(w);
     title_brand_width_ = aligned;
-    title_brand_name_ = true;
     if (BrandAligned() || embedded_ || !compositor_) return aligned;
     if (TitleUsesRailToggle(*this, user_sidebar_collapsed_, w)) {
-        title_brand_name_ = false;
         return title_brand_width_ = kSidebarRailWidthDip * scale_;
     }
-    if (w < 360.0f*scale_) { title_brand_name_ = false; return title_brand_width_ = 54.0f*scale_; }
-    const float logo = 78 * scale_; // 12 + 24 mark + 4 + 34 toggle + 4
-    const bool rail = user_sidebar_collapsed_ || SidebarAutoCollapsed(w);
-    if (rail) {
-        title_brand_name_ = false;
-        return title_brand_width_ = logo;
-    }
-    const auto* name = vm.window_identity && !vm.window_identity_name.empty() ? &vm.window_identity_name : nullptr;
-    const float name_width = MeasureTextWidth(compositor_->DwriteFactory(), compositor_->HeaderFormat(),
-        name ? *name : std::wstring(L"Pulse"));
-    const float named = 88 * scale_ + (std::min)(name_width + (name ? 22 * scale_ : 0), 140 * scale_);
-    // No tab strip to share the row with (地址栏并入标题栏): the name stays.
-    if (!TabStripShown()) return title_brand_width_ = named;
-    float natural = 0, minimum = 0, groups = 0;
-    int count = 0;
-    for (size_t i = 0; i < vm.tabs.size(); ++i) {
-        const auto& tab = vm.tabs[i];
-        if (tab.group >= 0 && (i == 0 || vm.tabs[i - 1].group != tab.group)) {
-            float chip = 8 * scale_;
-            if (tab.group < static_cast<int>(vm.tab_groups.size()) && !vm.tab_groups[tab.group].name.empty())
-                chip = (std::min)(88 * scale_, MeasureTextWidth(compositor_->DwriteFactory(), compositor_->SmallFormat(),
-                    vm.tab_groups[tab.group].name)) + 16 * scale_;
-            groups += chip + 4 * scale_;
-        }
-        if (tab.hidden) continue;
-        const float pinned_w = (vm.show_pinned_tab_names ? kTabPinnedNamedW : kTabPinnedW) * scale_;
-        natural += tab.pinned ? pinned_w :
-            ((60 + (tab.marker_rgb ? 12 : 0)) * scale_ + MeasureTextWidth(compositor_->DwriteFactory(), tab.active ? compositor_->TabActiveFormat() : compositor_->TabFormat(), tab.title));
-        minimum += tab.pinned ? pinned_w : ((tab.active ? kTabActiveMinW : kTabMinW) * scale_);
-        ++count;
-    }
-    natural += (std::max)(0, count - 1) * 2 * scale_ + groups;
-    minimum += (std::max)(0, count - 1) * control_gap_ + groups;
-    const float right = MakeTitleChrome(w, scale_, TitleControlsHeight(), ui_chrome_.title_buttons).windows_left - (8 + 56 + 36) * scale_;
-
-    if ((vm.tab_layout != 0 && natural <= right - named - margin_) || minimum <= right - named - margin_)
-        return title_brand_width_ = named;
-    title_brand_name_ = false;
-    return title_brand_width_ = logo;
+    // pulse-mini: no product mark or wordmark in the title bar. Keep only the
+    // sidebar toggle at the left edge; the tab strip starts right after it.
+    const float toggle = (!embedded_ && w < 360.0f * scale_ ? 24.0f : 32.0f) * scale_;
+    return title_brand_width_ = 12.0f * scale_ + toggle + 4.0f * scale_;
 }
 
 D2D1_RECT_F MainRenderer::SidebarToggleRect(float w) const {
